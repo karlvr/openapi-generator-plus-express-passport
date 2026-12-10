@@ -1,13 +1,17 @@
-test
-src
-.eslintrc.js
-.nvmrc
-.vscode
-CHANGELOG.md
-/tsconfig.*
-/.changeset
+# Publish only dist, README.md, LICENSE and package.json
+/src
+/test
 /__tests__
+/conformance
+/test-input
+/test-output
+/.changeset
+/.github
+/.vscode
+/.nvmrc
+/CHANGELOG.md
+/eslint.config.mjs
 /jest.config.js
 /pnpm-lock.yaml
-/src/__tests__
-/test-output
+/pnpm-workspace.yaml
+/tsconfig.*
