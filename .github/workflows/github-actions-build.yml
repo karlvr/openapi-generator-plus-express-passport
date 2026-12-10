@@ -1,8 +1,15 @@
+# Build, lint and test on each supported Node version.
+#
+# The Release workflow calls this workflow, and publishes only when it succeeds.
 name: Node CI
+
 on:
   push:
-  # The Release workflow calls this workflow, and publishes only when it succeeds.
   workflow_call:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,26 +19,40 @@ jobs:
           - 22.x
           - 24.x
           - 26.x
+        include:
+          # Run the full tests only on the latest Node version. The other versions run the Node
+          # compatibility tests. They generate the code for every specification, but do not compile
+          # it, because that does not depend on the Node version.
+          - node-version: 26.x
+            full-tests: true
     steps:
       - name: Check out repository code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Check out test specs
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
-          repository: 'karlvr/openapi-generator-plus-generators'
-          path: 'test-input'
+          repository: karlvr/openapi-generator-plus-generators
+          path: test-input
+          persist-credentials: false
       # https://pnpm.io/continuous-integration
-      - uses: pnpm/action-setup@v3
+      - uses: pnpm/action-setup@v6
+      # Build and lint with the Node version that the development tools need
+      - uses: actions/setup-node@v7
         with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: 'pnpm'
-      - run: pnpm install
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: pnpm lint
       - name: Use Node.js ${{ matrix.node-version }} for test
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
-      - run: pnpm test
+      - name: Run all tests
+        if: matrix.full-tests
+        run: pnpm test
+      - name: Run Node compatibility tests
+        if: '!matrix.full-tests'
+        run: pnpm test:node-compat

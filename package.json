@@ -19,10 +19,11 @@
     "clean": "rimraf dist",
     "clean:node": "rm -rf node_modules",
     "link-openapi-generator-plus": "pnpm link --global openapi-generator-plus $(cd node_modules && find @openapi-generator-plus -depth 1 -prune)",
-    "lint": "eslint src/**",
+    "lint": "eslint src",
     "release": "pnpm clean && pnpm build && pnpm test && pnpm changeset publish && pnpm install",
     "release:version": "pnpm changeset version && pnpm install",
     "test": "jest",
+    "test:node-compat": "SKIP_COMPILE=1 jest",
     "watch": "tsc --watch"
   },
   "author": "Karl von Randow",
