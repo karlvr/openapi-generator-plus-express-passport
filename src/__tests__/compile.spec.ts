@@ -35,6 +35,6 @@ describe('compile test cases', () => {
 
 	const ciSharedBasePath = path.join(__dirname, '../../test-input/__tests__/specs')
 	if (fs.existsSync(ciSharedBasePath)) {
-		compileFiles(ciSharedBasePath, fs.readdirSync(ciSharedBasePath))
+		compileFiles(ciSharedBasePath, globSync('**/*.{yml,yaml}', { cwd: ciSharedBasePath }))
 	}
 })

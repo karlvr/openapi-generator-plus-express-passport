@@ -1,7 +1,7 @@
 import { CodegenInterfaceSchema, CodegenGeneratorContext } from '@openapi-generator-plus/types'
 import { ts, each, className, maybe, when } from '@openapi-generator-plus/template-utils'
 import { schemaDocumentation } from './frag/schemaDocumentation'
-import { discriminator } from './frag/discriminator'
+import { declaredProperties, discriminator } from './frag/discriminator'
 import { propertyDocumentation } from './frag/propertyDocumentation'
 import { modelNestedModels } from './modelNestedModels'
 
@@ -15,7 +15,7 @@ export interface ${name}${when(parents.length > 0, () => ` extends ${each(parent
 ${maybe(discriminator(schema))}
 ${maybe(schema.additionalProperties, ap => `	[key: string]: ${ap.component.nativeType} | undefined\n`)}
 ${maybe(schema.component, c => `	[key: string]: ${c.nativeType}\n`)}
-${each(schema.properties, (p) => ts`
+${each(declaredProperties(schema), (p) => ts`
 	${maybe(propertyDocumentation({ property: p, memberOf: schema.name, generatorContext }))}
 	${p.serializedName}${p.required ? '' : '?'}: ${p.nativeType.serializedType};`, '\n')}
 }

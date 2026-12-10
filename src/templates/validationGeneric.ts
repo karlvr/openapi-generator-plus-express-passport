@@ -4,6 +4,7 @@ import * as idx from '@openapi-generator-plus/indexed-type'
 import { fromRequest } from './frag/fromRequest'
 import { toResponse } from './frag/toResponse'
 import { nestedValidation } from './nestedValidation'
+import { declaredProperties, narrowedDiscriminatorProperties } from './frag/discriminator'
 
 type ValidatableSchema = CodegenObjectSchema | CodegenInterfaceSchema
 
@@ -74,7 +75,7 @@ function objectFromRequestContent(generatorContext: CodegenGeneratorContext, sch
 
 	const result: ${contentType} = {
 	${each(parents, parent => `	...${fromRequest(generatorContext, parent, '')}Content(name, value, knownKeys),`, '\n')}
-	${each(schema.properties, property => when(!property.readOnly, () => propertyValue(generatorContext, property, 'member')), '\n')}
+	${each(declaredProperties(schema), property => when(!property.readOnly, () => propertyValue(generatorContext, property, 'member')), '\n')}
 	${discriminatorValues(generatorContext, schema)}
 	}`
 }
@@ -90,7 +91,7 @@ function objectToResponseContent(generatorContext: CodegenGeneratorContext, sche
 
 	const result: ToResponse<${contentType}> = {
 	${each(parents, parent => `	...${toResponse(generatorContext, parent, '')}Content(name, value as unknown as ${parent.nativeType}, knownKeys),`, '\n')}
-	${each(schema.properties, property => when(!property.writeOnly, () => propertyValue(generatorContext, property, 'member', true)), '\n')}
+	${each(declaredProperties(schema), property => when(!property.writeOnly, () => propertyValue(generatorContext, property, 'member', true)), '\n')}
 	${discriminatorValues(generatorContext, schema)}
 	}
 
@@ -113,9 +114,21 @@ function propertyValue(generatorContext: CodegenGeneratorContext, property: Code
 	return `	${key}: ${wrapped}(\`\${name}.${property.serializedName}\`, ${from}),`
 }
 
+/**
+ * The entries for the properties that hold this schema's value for a discriminator.
+ *
+ * A schema that is a member of more than one discriminator on one property may have more than one
+ * value for it. Then the entry keeps the value that the object holds, if it is one of those values.
+ */
 function discriminatorValues(generatorContext: CodegenGeneratorContext, schema: ValidatableSchema): string | Skip {
-	return each(schema.discriminatorValues, dv =>
-		`	${stringLiteral(generatorContext, dv.schema.discriminator?.serializedName ?? '')}: ${dv.literalValue},`, '\n')
+	return each(narrowedDiscriminatorProperties(schema), narrowed => {
+		const key = stringLiteral(generatorContext, narrowed.serializedName)
+		if (narrowed.literalValues.length === 1) {
+			return `	${key}: ${narrowed.literalValues[0]},`
+		}
+		const values = `[${narrowed.literalValues.join(', ')}] as const`
+		return `	${key}: oneOfValues(\`\${name}.${narrowed.serializedName}\`, value[${key}], ${values}),`
+	}, '\n')
 }
 
 interface DispatchOptions {

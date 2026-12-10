@@ -27,14 +27,17 @@
   },
   "author": "Karl von Randow",
   "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
-    "@openapi-generator-plus/generator-common": "^1.8.1",
-    "@openapi-generator-plus/indexed-type": "^1.0.0",
-    "@openapi-generator-plus/template-utils": "^0.2.0",
-    "@openapi-generator-plus/testing": "^2.31.3",
-    "@openapi-generator-plus/types": "^2.22.2",
-    "@openapi-generator-plus/typescript-generator-common": "^2.0.0",
-    "@openapi-generator-plus/utils": "^1.1.5"
+    "@openapi-generator-plus/generator-common": "^1.10.0",
+    "@openapi-generator-plus/indexed-type": "^1.0.1",
+    "@openapi-generator-plus/template-utils": "^0.4.0",
+    "@openapi-generator-plus/testing": "^2.33.0",
+    "@openapi-generator-plus/types": "^2.23.0",
+    "@openapi-generator-plus/typescript-generator-common": "^2.2.0",
+    "@openapi-generator-plus/utils": "^1.1.11"
   },
   "peerDependencies": {
     "@openapi-generator-plus/core": "^2.15.0"
@@ -42,8 +45,8 @@
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
     "@eslint/js": "^9.36.0",
-    "@openapi-generator-plus/testing": "^2.31.3",
-    "@openapi-generator-plus/types": "^2.19.0",
+    "@openapi-generator-plus/testing": "^2.33.0",
+    "@openapi-generator-plus/types": "^2.23.0",
     "@stylistic/eslint-plugin": "^5.4.0",
     "@types/jest": "^30.0.0",
     "@types/node": "22",

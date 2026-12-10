@@ -128,6 +128,16 @@ export function allowNullOrUndefined<T>(next: ToFromRequestFunction<T>): ToFromR
 	}
 }
 
+/**
+ * Check that a value is one of the allowed values, such as the values of a discriminator that name a schema.
+ */
+export function oneOfValues<T>(name: string, value: any, values: readonly T[]): T {
+	if (values.indexOf(value) === -1) {
+		throw \`Invalid value for \${name}: expected one of \${values.join(', ')} got \${value}\`
+	}
+	return value
+}
+
 export function unsupportedFromRequest(name: string, value: any): unknown {
 	if (value === undefined) {
 		throw \`Invalid type for \${name}: expected unknown got undefined\`

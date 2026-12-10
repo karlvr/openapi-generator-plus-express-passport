@@ -1,7 +1,7 @@
 import { CodegenObjectSchema, CodegenGeneratorContext } from '@openapi-generator-plus/types'
 import { ts, each, className, quoteInvalidIdentifier, maybe, when, join } from '@openapi-generator-plus/template-utils'
 import { schemaDocumentation } from './frag/schemaDocumentation'
-import { discriminator } from './frag/discriminator'
+import { declaredProperties, discriminator } from './frag/discriminator'
 import { extendsClause } from './frag/extends'
 import { propertyDocumentation } from './frag/propertyDocumentation'
 import { modelNestedModels } from './modelNestedModels'
@@ -23,13 +23,13 @@ ${modelNestedModels(generatorContext, schema)}`
 	return ts`
 ${maybe(schemaDocumentation(schema))}
 export interface ${name}${when(parents.length > 0 || implementsList.length > 0, () => ` extends ${join([
-	each(parents, (p) => extendsClause(p, p.nativeType.parentType), ', '),
-	each(implementsList, (i) => extendsClause(i, String(i.nativeType)), ', '),
+	each(parents, (p) => extendsClause(schema, p, p.nativeType.parentType), ', '),
+	each(implementsList, (i) => extendsClause(schema, i, String(i.nativeType)), ', '),
 ], ', ')}`)} {
 ${maybe(discriminator(schema))}
 ${maybe(schema.additionalProperties, ap => `	[key: string]: ${ap.component.nativeType} | undefined;\n`)}
 ${maybe(schema.component, c => `	[key: string]: ${c.nativeType};\n`)}
-${each(schema.properties, (p) => ts`
+${each(declaredProperties(schema), (p) => ts`
 	${maybe(propertyDocumentation({ property: p, memberOf: schema.name, generatorContext }))}
 	${p.readOnly ? 'readonly ' : ''}${quoteInvalidIdentifier(generatorContext, p.serializedName)}${p.required ? '' : '?'}: ${p.nativeType.serializedType};`, '\n')}
 }
