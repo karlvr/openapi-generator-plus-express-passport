@@ -58,9 +58,21 @@ export default function(app: Express, impl: t.${className(generator, ctx.name)}A
 `
 }
 
-/** Convert a path template from OpenAPI to Express. */
-function pathTemplate(value: string): string {
-	return value.replace(/{(.*?)}/g, ':$1')
+/**
+ * Converts a path template from OpenAPI to the path syntax of Express. A literal character that
+ * Express reserves is escaped. A parameter name that is not an identifier, or that an identifier
+ * character follows, is quoted.
+ */
+export function pathTemplate(value: string): string {
+	return value.split(/({[^}]*})/).map((part, index, parts) => {
+		if (index % 2 === 0) {
+			return part.replace(/[()[\]?+!*{}:\\]/g, '\\$&')
+		}
+
+		const name = part.substring(1, part.length - 1)
+		const followedByIdentifier = /^[A-Za-z0-9_$]/.test(parts[index + 1] ?? '')
+		return /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) && !followedByIdentifier ? `:${name}` : `:${JSON.stringify(name)}`
+	}).join('')
 }
 
 function apiOperation(generatorContext: CodegenGeneratorContext, ctx: GroupContext, operation: CodegenOperation): string {
