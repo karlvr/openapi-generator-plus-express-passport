@@ -1,5 +1,57 @@
 # @openapi-generator-plus/typescript-express-passport-server-generator
 
+## 4.0.0
+
+### Major Changes
+
+- 2fce0e6: Support core 2.35, and handle each content of a request body
+  
+  **Changes**
+  
+  - The generator now needs `@openapi-generator-plus/core` 2.35.0 or later.
+  - When a request body has more than one content, the request body argument of the API implementation function is now the union of the types of its contents. Before, its type was only the type of the first content, although the request handler passed the value of the content that matched the request.
+  - When a multipart content is not the first content of a request body, the API now receives its files. Before, the API received files only when the first content was multipart.
+  - The minimum number of files of a multipart field applies only to a multipart request.
+  - A title, summary or description that contains `*/` no longer ends a generated documentation comment early. The comment writes it as `*&#47;`, which JSDoc renders as `*/`.
+  - The generator no longer depends on `@openapi-generator-plus/testing` at run time.
+  
+  **What you must do**
+  
+  - Upgrade `@openapi-generator-plus/core` to 2.35.0 or later.
+  - If an operation has a request body with more than one content, change its implementation to accept each content type.
+- b80c976: Generate a server for Express 5, and correct the generated package.json
+  
+  **Changes**
+  
+  - The generated project now depends on Express 5, Passport 0.7, TypeScript 5.9 and `@types/node` 22.
+  - The generated paths now use the path syntax of Express 5. A literal character that Express reserves, such as `(` or `:`, is escaped. A path parameter whose name is not an identifier, such as `{item-id}`, is quoted. Before, Express 4 read `/items/:item-id` as a parameter `item` followed by the text `-id`.
+  - The generated package.json now describes an API server, and names this generator as its author. Before, it described an API client and named the fetch client generator.
+  - The generated project no longer depends on `whatwg-fetch`, which a server does not use.
+  
+  **What you must do**
+  
+  - Upgrade the Express app that you give to the generated API to Express 5. See the [Express 5 migration guide](https://expressjs.com/en/guide/migrating-5.html).
+  - Express 5 parses a query string with the simple parser by default. If your clients send nested query parameters such as `filter[name]=x`, set the query parser of your app to `extended`.
+
+### Minor Changes
+
+- a5cf7b9: Parse every multipart request body, and convert its text parts to the types of their schemas.
+  
+  - **Multipart bodies without files:** The generated server now runs Multer for every operation with a multipart content. Before, it ran Multer only for an operation with a file part, so the server could not read a multipart body without files.
+  - **Text parts:** A number, integer or boolean part becomes a number or a boolean. An object part, or a part with a JSON encoding, is parsed as JSON. An array has one part for each item, and a single part becomes an array with one item. Before, every text part stayed a string, so the validation rejected a part that was not a string.
+  - **Multer 2:** The generated project now depends on Multer 2, because npm marks Multer 1 as deprecated with known vulnerabilities. The Multer API that the generated code uses does not change.
+
+### Patch Changes
+
+- 3513545: Leave development files out of the npm package
+  
+  The package no longer includes the GitHub workflows or `eslint.config.mjs`. It includes only `dist`, `README.md` and `package.json`.
+- 699a962: Split delimited array parameters, read a JSON part that has a file name, and respond with a 415 to an unsupported content type
+  
+  - An array parameter with all its items in one value is now split at the delimiter of its style: a comma for `form` and `simple`, `|` for `pipeDelimited` and a space for `spaceDelimited`. A header array allows space around each comma. Each primitive item is now parsed from its text, so an array header of integers gives numbers.
+  - A client can send a multipart part with a file name, as a browser and the generated TypeScript clients do for a Blob. The server rejected such a part when its schema was not a file. It now reads the content of the part as the text of the part, so a JSON part becomes the type of its schema.
+  - A request body with a content type that the operation does not accept now gives a 415, not a 400. The response for a validation error now has the message of the error.
+
 ## 3.1.0
 
 ### Minor Changes
