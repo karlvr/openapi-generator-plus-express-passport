@@ -27,7 +27,7 @@ import { apiSecurityRequirements } from './frag/apiSecurityRequirements'
 import { fromRequest } from './frag/fromRequest'
 import { toResponse } from './frag/toResponse'
 import { hasRequestBodySchema, operationCallArguments } from './frag/operationSignature'
-import { containsMultipartOperation, fileUploadProperties, operationFileUploadProperties } from './frag/fileUpload'
+import { containsMultipartOperation, fileUploadProperties, operationFileUploadProperties, operationTextPartProperties, textPartProperties } from './frag/fileUpload'
 import { multipartPartConversions } from './frag/multipartParts'
 import { GroupContext } from './types'
 
@@ -98,9 +98,9 @@ app.${lowerCase(operation.httpMethod)}(
 			})
 		} catch (error) {
 			/* Catch validation errors */
-			res.status(400)
+			res.status(error instanceof v.UnsupportedMediaTypeError ? 415 : 400)
 			res.type('text/plain; charset=utf-8')
-			res.send(error)
+			res.send(error instanceof Error ? error.message : error)
 		}
 	}
 )`
@@ -115,7 +115,12 @@ function multipartMiddleware(generatorContext: CodegenGeneratorContext, operatio
 	}
 	/* A multipart request needs multer to parse its text parts, even when the operation does not accept files */
 	const properties = operationFileUploadProperties(operation)
-	const fields = properties.map(p => `{ name: ${stringLiteral(generatorContext, p.name)}${p.maxCount !== null ? `, maxCount: ${p.maxCount}` : ''} }`).join(', ')
+	/* A client can send a text part with a file name, so multer accepts a file for each text part too */
+	const textParts = operationTextPartProperties(operation)
+	const fields = [
+		...properties.map(p => `{ name: ${stringLiteral(generatorContext, p.name)}${p.maxCount !== null ? `, maxCount: ${p.maxCount}` : ''} }`),
+		...textParts.map(p => `{ name: ${stringLiteral(generatorContext, p.name)}${p.isArray ? '' : ', maxCount: 1'} }`),
+	].join(', ')
 
 	return ts`
 (req, res, next) => {
@@ -159,8 +164,7 @@ if (!__mimeType) {
 if (__mimeType === '${content.mediaType.mimeType}') {
 	${requestBodyContent(generatorContext, content)}
 }`, '\n')}
-	console.error(\`Invalid request content type: \${__contentType}\`)
-	throw new Error(\`Invalid request content type: \${__contentType}\`)
+	throw new v.UnsupportedMediaTypeError(\`Unsupported request content type: \${__contentType}\`)
 }
 `
 }
@@ -172,14 +176,17 @@ function requestBodyContent(generatorContext: CodegenGeneratorContext, content: 
 	}
 
 	if (isContentMultipart(content)) {
-		const properties = fileUploadProperties((schema as CodegenObjectSchema).properties ?? null)
+		const objectProperties = (schema as CodegenObjectSchema).properties ?? null
+		const properties = fileUploadProperties(objectProperties)
+		const textParts = textPartProperties(objectProperties)
 		return ts`
-${when(properties.length > 0, () => ts`
+${when(properties.length > 0 || textParts.length > 0, () => ts`
 if (req.files && !Array.isArray(req.files)) {
 	${each(properties, p => {
 		const name = stringLiteral(generatorContext, p.name)
 		return `req.body[${name}] = req.files[${name}] ? req.files[${name}]${p.isArray ? '' : '[0]'} : undefined`
 	}, '\n')}
+	${each(textParts, p => `v.filePartsToText(req.body, req.files, ${stringLiteral(generatorContext, p.name)}, ${p.isArray})`, '\n')}
 }`)}
 ${each(multipartPartConversions(generatorContext, content, 'req.body'), statement => statement, '\n')}
 return ${fromRequest(generatorContext, schema, 'v.')}('body', req.body)`

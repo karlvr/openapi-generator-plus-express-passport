@@ -52,6 +52,26 @@ export function arrayFromRequest<T>(next: ToFromRequestFunction<T>): ToFromReque
 	}
 }
 
+/**
+ * Returns a function that splits the text of a parameter with all its items in one value at \`delimiter\`,
+ * and then reads the items with \`next\`. An empty value has no items. A value that is already an array,
+ * such as a query parameter that the request repeats, does not change.
+ */
+export function delimitedArrayFromRequest<T>(delimiter: string | RegExp, next: ToFromRequestFunction<T[]>): ToFromRequestFunction<T[]> {
+	return function(name: string, value: any) {
+		if (typeof value === 'string') {
+			return next(name, value === '' ? [] : value.split(delimiter))
+		}
+		return next(name, value)
+	}
+}
+
+/**
+ * The error for a request body with a content type that the operation does not accept.
+ */
+export class UnsupportedMediaTypeError extends Error {
+}
+
 export function arrayFromRequestWithNullable<T>(next: ToFromRequestFunction<T | null>): ToFromRequestFunction<(T | null)[]> {
 	return function(name: string, value: any) {
 		if (typeof value !== 'object' || typeof value.length !== 'number') {
@@ -370,6 +390,25 @@ export function verifyMinimumFiles(fieldName: string, minFileCount: number): (re
 export function convertMultipartPart(body: Record<string, any>, name: string, key: string, convert: (name: string, value: any) => any): void {
 	if (body[key] !== undefined) {
 		body[key] = convert(\`\${name}.\${key}\`, body[key])
+	}
+}
+
+/**
+ * Moves the content of the file parts named \`key\` in \`files\` to \`body\` as text. Use this for a part whose
+ * schema is not a file, because a client can send any part with a file name, as a browser does for a Blob.
+ * An array part keeps the text parts that come without a file name before the others.
+ */
+export function filePartsToText(body: Record<string, any>, files: Record<string, Express.Multer.File[]>, key: string, isArray: boolean): void {
+	const parts = files[key]
+	if (!parts) {
+		return
+	}
+	const texts = parts.map(part => part.buffer.toString('utf-8'))
+	if (isArray) {
+		const existing = body[key] === undefined ? [] : Array.isArray(body[key]) ? body[key] : [body[key]]
+		body[key] = [...existing, ...texts]
+	} else {
+		body[key] = texts[0]
 	}
 }
 
