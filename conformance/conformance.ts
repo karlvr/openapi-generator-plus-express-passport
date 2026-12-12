@@ -88,6 +88,10 @@ const impl: t.ApiImplementation = {
 			record('queryRequired', { needed, optional, 'X-Needed': xNeeded })
 			return { status: 200 }
 		},
+		async queryDelimited(ids, pipeNumbers, spaceNumbers) {
+			record('queryDelimited', { ids, pipeNumbers, spaceNumbers })
+			return { status: 200 }
+		},
 		async queryPathSegment(value) {
 			record('queryPathSegment', { value })
 			return { status: 200 }
