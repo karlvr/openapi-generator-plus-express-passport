@@ -18,12 +18,12 @@ export function packageJson(ctx: TemplateRootContext & NpmOptions): string {
 	"name": "${ctx.name}",
 	${when(ctx.private, '"private": true,')}
 	"version": "${ctx.version}",
-	"description": "API client for ${ctx.name}",
-	"author": "@openapi-generator-plus/typescript-fetch-client-generator",
+	"description": "API server for ${ctx.name}",
+	"author": "${root.generatorClass}",
 	"keywords": [
-		"fetch",
+		"express",
+		"passport",
 		"typescript",
-		"swagger",
 		"openapi",
 		"${ctx.name}"
 	],
@@ -36,19 +36,18 @@ export function packageJson(ctx: TemplateRootContext & NpmOptions): string {
 	},
 	"dependencies": {
 		${join([
-			'"whatwg-fetch": "^3.6.2"',
 			when(root.dateApproach === DateApproach.BlindDate, '"blind-date": "^3.3.0"'),
-			'"express": "^4.18.2"',
-			'"passport": "^0.6.0"',
+			'"express": "^5.1.0"',
+			'"passport": "^0.7.0"',
 			'"multer": "^2.0.2"',
 		], ',\n')}
 	},
 	"devDependencies": {
-		"@types/express": "^4.17.17",
-		"@types/node": "^18.15.11",
-		"@types/passport": "^1.0.12",
+		"@types/express": "^5.0.3",
+		"@types/node": "^22.0.0",
+		"@types/passport": "^1.0.17",
 		"@types/multer": "^2.0.0",
-		"typescript": "^4.9.5"
+		"typescript": "^5.9.2"
 	}${publishConfig}
 }
 `

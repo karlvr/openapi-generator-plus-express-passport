@@ -1,0 +1,65 @@
+openapi: 3.0.3
+info:
+  title: Paths
+  version: '1.0'
+paths:
+  /users/{id}:
+    get:
+      operationId: getUser
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        204:
+          description: No content
+  /items/{item-id}/detail:
+    get:
+      operationId: getItemDetail
+      parameters:
+        - name: item-id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: No content
+  /files/{name}.json:
+    get:
+      operationId: getFile
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: No content
+  /codes/{code}x:
+    get:
+      operationId: getCode
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: No content
+  /search(all):
+    get:
+      operationId: searchAll
+      responses:
+        204:
+          description: No content
+  /jobs:batch:
+    post:
+      operationId: batchJobs
+      responses:
+        204:
+          description: No content
