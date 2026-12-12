@@ -1,4 +1,4 @@
-import { CodegenOperation, CodegenProperties, CodegenSchemaPurpose, CodegenSchemaType, isCodegenArraySchema, isCodegenObjectLikeSchema } from '@openapi-generator-plus/types'
+import { CodegenContent, CodegenObjectSchema, CodegenOperation, CodegenProperties, CodegenSchemaPurpose, CodegenSchemaType, isCodegenArraySchema, isCodegenObjectLikeSchema } from '@openapi-generator-plus/types'
 import { valueSchemaForMetadataSchema } from '@openapi-generator-plus/utils'
 
 /**
@@ -52,13 +52,23 @@ export function fileUploadProperties(properties: CodegenProperties | null): File
 }
 
 /**
- * Whether any of `operations` has a multipart request body.
+ * Returns the first multipart content of the request body of `operation`, or `null` if its request body
+ * does not have a multipart content. A request body can have a multipart content that is not its
+ * default content.
+ */
+export function multipartContent(operation: CodegenOperation): CodegenContent | null {
+	return operation.requestBody?.contents.find(content => content.mediaType.mimeType.match('^multipart/.*')) ?? null
+}
+
+/** The file-upload properties of the multipart content of the request body of `operation`, in declaration order. */
+export function operationFileUploadProperties(operation: CodegenOperation): FileUploadProperty[] {
+	const schema = multipartContent(operation)?.schema as CodegenObjectSchema | null | undefined
+	return fileUploadProperties(schema?.properties ?? null)
+}
+
+/**
+ * Returns true when any of `operations` has a request body with a multipart content.
  */
 export function containsMultipartOperation(operations: CodegenOperation[]): boolean {
-	for (const operation of operations) {
-		if (operation.requestBody?.defaultContent.mediaType.mimeType.match('^multipart/.*')) {
-			return true
-		}
-	}
-	return false
+	return operations.some(operation => multipartContent(operation) !== null)
 }

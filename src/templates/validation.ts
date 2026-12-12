@@ -353,7 +353,10 @@ export function timeToResponse(name: string, value: string): string {
 
 export function verifyMinimumFiles(fieldName: string, minFileCount: number): (req: Request, res: Response, next: NextFunction) => void {
 	return function(req: Request, res: Response, next: NextFunction) {
-		if (!req.files || Array.isArray(req.files) || (req.files[fieldName] && req.files[fieldName].length < minFileCount)) {
+		/* A request body can have contents that are not multipart, and those requests do not contain files */
+		if (!req.is('multipart/*')) {
+			next()
+		} else if (!req.files || Array.isArray(req.files) || (req.files[fieldName] && req.files[fieldName].length < minFileCount)) {
 			res.status(400).send(\`The field '\${fieldName}' requires a minimum of \${minFileCount} file(s)\`)
 		} else {
 			next()

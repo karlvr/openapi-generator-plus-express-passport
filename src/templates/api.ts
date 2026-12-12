@@ -26,8 +26,8 @@ import { header } from './header'
 import { apiSecurityRequirements } from './frag/apiSecurityRequirements'
 import { fromRequest } from './frag/fromRequest'
 import { toResponse } from './frag/toResponse'
-import { operationCallArguments } from './frag/operationSignature'
-import { containsMultipartOperation, fileUploadProperties } from './frag/fileUpload'
+import { hasRequestBodySchema, operationCallArguments } from './frag/operationSignature'
+import { containsMultipartOperation, fileUploadProperties, operationFileUploadProperties } from './frag/fileUpload'
 import { GroupContext } from './types'
 
 const AUTHENTICATED_USER = ts`
@@ -100,7 +100,7 @@ function multipartMiddleware(generatorContext: CodegenGeneratorContext, operatio
 	if (!containsMultipartOperation([operation])) {
 		return SKIP
 	}
-	const properties = fileUploadProperties((operation.requestBody?.defaultContent.schema as CodegenObjectSchema | null | undefined)?.properties ?? null)
+	const properties = operationFileUploadProperties(operation)
 	if (properties.length === 0) {
 		return SKIP
 	}
@@ -132,7 +132,7 @@ ${each(properties, p => when(p.minCount !== null, () => `v.verifyMinimumFiles(${
  */
 function requestBodyFunction(generatorContext: CodegenGeneratorContext, operation: CodegenOperation): string | null {
 	const requestBody = operation.requestBody
-	if (!requestBody?.defaultContent.schema) {
+	if (!requestBody || !hasRequestBodySchema(requestBody)) {
 		return null
 	}
 

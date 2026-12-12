@@ -12,7 +12,7 @@ export function operationSignatureParams(generatorContext: CodegenGeneratorConte
 	return operationArgumentList(
 		operation,
 		param => `${identifier(generator, param.name)}: ${param.nativeType}${param.required ? '' : ' | undefined'}`,
-		requestBody => `${identifier(generator, requestBody.name)}: ${requestBody.nativeType}${requestBody.required ? '' : ' | undefined'}`,
+		requestBody => `${identifier(generator, requestBody.name)}: ${requestBodyType(requestBody)}${requestBody.required ? '' : ' | undefined'}`,
 		'__user: any',
 	)
 }
@@ -25,9 +25,26 @@ export function operationCallArguments(generatorContext: CodegenGeneratorContext
 	return operationArgumentList(
 		operation,
 		param => parameterArgument(generatorContext, param),
-		requestBody => requestBody.defaultContent?.schema ? '__body()' : '',
+		requestBody => hasRequestBodySchema(requestBody) ? '__body()' : '',
 		'__user',
 	)
+}
+
+/**
+ * Returns true when a content of `requestBody` has a schema, so the request handler parses the request body.
+ */
+export function hasRequestBodySchema(requestBody: CodegenRequestBody): boolean {
+	return requestBody.contents.some(content => content.schema !== null)
+}
+
+/**
+ * The type of the request body argument of the API implementation function: the union of the types of the
+ * contents of `requestBody`, without duplicates. The request handler passes the value of the content that
+ * matches the content type of the request.
+ */
+function requestBodyType(requestBody: CodegenRequestBody): string {
+	const types = new Set(requestBody.contents.flatMap(content => content.nativeType ? [`${content.nativeType}`] : []))
+	return types.size > 0 ? [...types].join(' | ') : `${requestBody.nativeType}`
 }
 
 /**
