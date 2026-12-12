@@ -1,0 +1,117 @@
+openapi: 3.0.3
+info:
+  title: Multipart parts
+  version: '1.0'
+paths:
+  /text:
+    post:
+      operationId: postText
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - title
+              properties:
+                title:
+                  type: string
+                count:
+                  type: integer
+                ratio:
+                  type: number
+                enabled:
+                  type: boolean
+                tags:
+                  type: array
+                  items:
+                    type: string
+                sizes:
+                  type: array
+                  items:
+                    type: integer
+                info:
+                  $ref: '#/components/schemas/Info'
+      responses:
+        204:
+          description: No content
+  /encoded:
+    post:
+      operationId: postEncoded
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                labels:
+                  type: array
+                  items:
+                    type: string
+            encoding:
+              labels:
+                contentType: application/json
+      responses:
+        204:
+          description: No content
+  /upload:
+    post:
+      operationId: postUpload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                count:
+                  type: integer
+                file:
+                  type: string
+                  format: binary
+                attachments:
+                  type: array
+                  minItems: 1
+                  maxItems: 2
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        204:
+          description: No content
+  /variants:
+    post:
+      operationId: postVariants
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Info'
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                info:
+                  $ref: '#/components/schemas/Info'
+                file:
+                  type: string
+                  format: binary
+      responses:
+        204:
+          description: No content
+components:
+  schemas:
+    Info:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+        size:
+          type: integer

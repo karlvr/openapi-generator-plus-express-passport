@@ -364,6 +364,47 @@ export function verifyMinimumFiles(fieldName: string, minFileCount: number): (re
 	}
 }
 
+/**
+ * Converts the part \`key\` of the multipart request body \`body\` with \`convert\`, if the request includes the part.
+ */
+export function convertMultipartPart(body: Record<string, any>, name: string, key: string, convert: (name: string, value: any) => any): void {
+	if (body[key] !== undefined) {
+		body[key] = convert(\`\${name}.\${key}\`, body[key])
+	}
+}
+
+/**
+ * Returns the text of a multipart part without a change.
+ */
+export function parseMultipartText(name: string, value: any): any {
+	return value
+}
+
+/**
+ * Returns the value of a multipart part that holds JSON.
+ */
+export function parseMultipartJson(name: string, value: any): any {
+	if (typeof value !== 'string') {
+		throw \`Invalid type for \${name}: expected JSON text got \${typeof value}\`
+	}
+	try {
+		return JSON.parse(value)
+	} catch (error) {
+		throw \`Invalid JSON for \${name}\`
+	}
+}
+
+/**
+ * Returns a function that converts the parts of a multipart array, with one part for each item.
+ * A request with a single part for the array gives a single value, so the function puts it in an array.
+ */
+export function parseMultipartArray(convert: (name: string, value: any) => any): (name: string, value: any) => any[] {
+	return function(name: string, value: any) {
+		const values = Array.isArray(value) ? value : [value]
+		return values.map((item, index) => convert(\`\${name}[\${index}]\`, item))
+	}
+}
+
 export function fileFromRequest(name: string, value: Express.Multer.File): any {
 	if (typeof value !== 'object') {
 		throw \`Invalid type for \${name}: expected object got \${typeof value}\`
