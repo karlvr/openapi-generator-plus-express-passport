@@ -72,3 +72,31 @@ export function operationFileUploadProperties(operation: CodegenOperation): File
 export function containsMultipartOperation(operations: CodegenOperation[]): boolean {
 	return operations.some(operation => multipartContent(operation) !== null)
 }
+
+/**
+ * An interface representing a part of a multipart/form-data request whose schema is not a file.
+ */
+export interface TextPartProperty {
+	/** Name of the part. */
+	name: string
+	/** Is the part an array, with one part for each item? */
+	isArray: boolean
+}
+
+/** The parts among `properties` whose schema is not a file, in declaration order. */
+export function textPartProperties(properties: CodegenProperties | null): TextPartProperty[] {
+	if (!properties) {
+		return []
+	}
+	const files = new Set(fileUploadProperties(properties).map(p => p.name))
+	return Object.keys(properties).filter(name => !files.has(name)).map(name => ({
+		name,
+		isArray: isCodegenArraySchema(properties[name].schema),
+	}))
+}
+
+/** The parts of the multipart content of the request body of `operation` whose schema is not a file, in declaration order. */
+export function operationTextPartProperties(operation: CodegenOperation): TextPartProperty[] {
+	const schema = multipartContent(operation)?.schema as CodegenObjectSchema | null | undefined
+	return textPartProperties(schema?.properties ?? null)
+}
