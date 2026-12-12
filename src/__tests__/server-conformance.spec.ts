@@ -14,6 +14,7 @@ const KNOWN_DEFECTS: Record<string, string> = {
 	'query-array-no-explode': DELIMITED_ARRAY,
 	'query-arrays-delimited': DELIMITED_ARRAY,
 	'query-header-array': DELIMITED_ARRAY,
+	'query-delimited-numbers': DELIMITED_ARRAY,
 	'query-object-deep': 'the server does not convert the properties of a deep object parameter to their types',
 	'query-object-no-explode': 'the server does not read a form object parameter that does not explode',
 	'form-scalars': RAW_FORM,
