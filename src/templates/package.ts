@@ -40,14 +40,14 @@ export function packageJson(ctx: TemplateRootContext & NpmOptions): string {
 			when(root.dateApproach === DateApproach.BlindDate, '"blind-date": "^3.3.0"'),
 			'"express": "^4.18.2"',
 			'"passport": "^0.6.0"',
-			'"multer": "^1.4.5-lts.1"',
+			'"multer": "^2.0.2"',
 		], ',\n')}
 	},
 	"devDependencies": {
 		"@types/express": "^4.17.17",
 		"@types/node": "^18.15.11",
 		"@types/passport": "^1.0.12",
-		"@types/multer": "^1.4.11",
+		"@types/multer": "^2.0.0",
 		"typescript": "^4.9.5"
 	}${publishConfig}
 }

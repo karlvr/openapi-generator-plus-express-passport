@@ -28,6 +28,7 @@ import { fromRequest } from './frag/fromRequest'
 import { toResponse } from './frag/toResponse'
 import { hasRequestBodySchema, operationCallArguments } from './frag/operationSignature'
 import { containsMultipartOperation, fileUploadProperties, operationFileUploadProperties } from './frag/fileUpload'
+import { multipartPartConversions } from './frag/multipartParts'
 import { GroupContext } from './types'
 
 const AUTHENTICATED_USER = ts`
@@ -94,17 +95,14 @@ app.${lowerCase(operation.httpMethod)}(
 }
 
 /**
- * The multer middleware that receives the operation's file uploads, if it has any.
+ * The multer middleware that parses a multipart request to the operation, including its file uploads.
  */
 function multipartMiddleware(generatorContext: CodegenGeneratorContext, operation: CodegenOperation): string | Skip {
 	if (!containsMultipartOperation([operation])) {
 		return SKIP
 	}
+	/* A multipart request needs multer to parse its text parts, even when the operation does not accept files */
 	const properties = operationFileUploadProperties(operation)
-	if (properties.length === 0) {
-		return SKIP
-	}
-
 	const fields = properties.map(p => `{ name: ${stringLiteral(generatorContext, p.name)}${p.maxCount !== null ? `, maxCount: ${p.maxCount}` : ''} }`).join(', ')
 
 	return ts`
@@ -164,12 +162,14 @@ function requestBodyContent(generatorContext: CodegenGeneratorContext, content: 
 	if (isContentMultipart(content)) {
 		const properties = fileUploadProperties((schema as CodegenObjectSchema).properties ?? null)
 		return ts`
+${when(properties.length > 0, () => ts`
 if (req.files && !Array.isArray(req.files)) {
 	${each(properties, p => {
 		const name = stringLiteral(generatorContext, p.name)
 		return `req.body[${name}] = req.files[${name}] ? req.files[${name}]${p.isArray ? '' : '[0]'} : undefined`
 	}, '\n')}
-}
+}`)}
+${each(multipartPartConversions(generatorContext, content, 'req.body'), statement => statement, '\n')}
 return ${fromRequest(generatorContext, schema, 'v.')}('body', req.body)`
 	} else if (isContentJson(content)) {
 		return `return ${fromRequest(generatorContext, schema, 'v.')}('body', req.body)`
