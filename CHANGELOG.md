@@ -1,5 +1,39 @@
 # @openapi-generator-plus/typescript-express-passport-server-generator
 
+## 4.0.0
+
+### Major Changes
+
+- 2fce0e6: Support core 2.35, and handle each content of a request body
+  
+  **Changes**
+  
+  - The generator now needs `@openapi-generator-plus/core` 2.35.0 or later.
+  - When a request body has more than one content, the request body argument of the API implementation function is now the union of the types of its contents. Before, its type was only the type of the first content, although the request handler passed the value of the content that matched the request.
+  - When a multipart content is not the first content of a request body, the API now receives its files. Before, the API received files only when the first content was multipart.
+  - The minimum number of files of a multipart field applies only to a multipart request.
+  - A title, summary or description that contains `*/` no longer ends a generated documentation comment early. The comment writes it as `*&#47;`, which JSDoc renders as `*/`.
+  - The generator no longer depends on `@openapi-generator-plus/testing` at run time.
+  
+  **What you must do**
+  
+  - Upgrade `@openapi-generator-plus/core` to 2.35.0 or later.
+  - If an operation has a request body with more than one content, change its implementation to accept each content type.
+
+### Minor Changes
+
+- a5cf7b9: Parse every multipart request body, and convert its text parts to the types of their schemas.
+  
+  - **Multipart bodies without files:** The generated server now runs Multer for every operation with a multipart content. Before, it ran Multer only for an operation with a file part, so the server could not read a multipart body without files.
+  - **Text parts:** A number, integer or boolean part becomes a number or a boolean. An object part, or a part with a JSON encoding, is parsed as JSON. An array has one part for each item, and a single part becomes an array with one item. Before, every text part stayed a string, so the validation rejected a part that was not a string.
+  - **Multer 2:** The generated project now depends on Multer 2, because npm marks Multer 1 as deprecated with known vulnerabilities. The Multer API that the generated code uses does not change.
+
+### Patch Changes
+
+- 3513545: Leave development files out of the npm package
+  
+  The package no longer includes the GitHub workflows or `eslint.config.mjs`. It includes only `dist`, `README.md` and `package.json`.
+
 ## 3.1.0
 
 ### Minor Changes
