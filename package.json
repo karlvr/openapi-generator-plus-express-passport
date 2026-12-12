@@ -45,6 +45,7 @@
   "devDependencies": {
     "@changesets/cli": "^3.2.0",
     "@eslint/js": "^9.39.5",
+    "@openapi-generator-plus/server-conformance": "^0.1.0",
     "@openapi-generator-plus/testing": "^2.35.0",
     "@openapi-generator-plus/types": "^2.24.0",
     "@stylistic/eslint-plugin": "^5.10.0",
