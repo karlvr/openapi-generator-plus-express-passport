@@ -45,10 +45,10 @@ export function api(generatorContext: CodegenGeneratorContext, ctx: GroupContext
 ${header(ctx)}
 
 import { Express, Request, Response } from 'express'
-import passport from 'passport'
 import multer from 'multer'
 import * as t from './types'
 import * as v from '../../validation'
+${when(ctx.operations.some(operation => operation.securityRequirements), () => 'import * as s from \'../../security\'')}
 ${when(ctx.containsMultipartOperation, () => `import * as f from '../../impl/helpers/${identifier(generator, ctx.name)}MultipartHelper'`)}
 import { Api } from '../../models'
 
@@ -87,7 +87,7 @@ app.${lowerCase(operation.httpMethod)}(
 	${multipartMiddleware(generatorContext, operation)}
 	function (req: Request, res: Response) {
 		try {
-			${when(operation.securityRequirements, AUTHENTICATED_USER)}
+			${operation.securityRequirements ? (operation.securityRequirements.optional ? 'const __user = req.user' : AUTHENTICATED_USER) : ''}
 			${maybe(requestBodyFunction(generatorContext, operation))}
 			impl.${operationName}(${operationCallArguments(generatorContext, operation)}).then(function (response) {
 				${responseHandling(generatorContext, operation, groupName, operationName)}
