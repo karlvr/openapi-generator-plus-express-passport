@@ -4,42 +4,40 @@ import { ts, each, stringLiteral, Skip, SKIP } from '@openapi-generator-plus/tem
 const X_SESSION = 'x-session'
 
 /**
- * Render the `passport.authenticate(…)` middleware for each scheme of each of
- * the operation's security requirements.
+ * Render the middleware that authenticates a request with the security requirements of
+ * `operation`: one item for each requirement, with the schemes that must all authenticate it.
  */
 export function apiSecurityRequirements(generatorContext: CodegenGeneratorContext, operation: CodegenOperation): string | Skip {
 	const securityRequirements = operation.securityRequirements
 	if (!securityRequirements) {
 		return SKIP
 	}
-	return each(securityRequirements.requirements, (requirement) => {
-		return each(requirement.schemes, ({ scheme }) => renderScheme(generatorContext, scheme), '\n')
-	}, '\n')
-}
-
-function renderScheme(generatorContext: CodegenGeneratorContext, scheme: CodegenSecurityScheme): string {
 	return ts`
-passport.authenticate(
-	${stringLiteral(generatorContext, scheme.name)},
-	{
-${sessionOptions(scheme)}
-	}
+s.authenticate(
+	[
+		${each(securityRequirements.requirements, requirement => `[${requirement.schemes.map(({ scheme }) => renderScheme(generatorContext, scheme)).join(', ')}]`, ',\n')}
+	],
+	${String(securityRequirements.optional)},
 ),`
 }
 
-function sessionOptions(scheme: CodegenSecurityScheme): string | Skip {
+function renderScheme(generatorContext: CodegenGeneratorContext, scheme: CodegenSecurityScheme): string {
+	const session = sessionOption(scheme)
+	return `{ name: ${stringLiteral(generatorContext, scheme.name)}, options: {${session !== undefined ? ` session: ${session} ` : ''}} }`
+}
+
+/**
+ * The `session` option of `passport.authenticate` for `scheme`, or `undefined` to use the default of
+ * Passport. The `x-session` extension of the scheme sets it. Bearer and API key schemes do not use
+ * a session by default.
+ */
+function sessionOption(scheme: CodegenSecurityScheme): boolean | undefined {
 	const xSession = scheme.vendorExtensions?.[X_SESSION]
 	if (xSession !== undefined) {
-		return `		session: ${String(xSession)},`
-	} else if (scheme.scheme === 'bearer') {
-		return ts`
-		/* Bearer auth scheme doesn't require sessions */
-		session: false,`
-	} else if (scheme.type === 'apiKey') {
-		return ts`
-		/* API key auth scheme doesn't require sessions */
-		session: false,`
+		return Boolean(xSession)
+	} else if (scheme.scheme === 'bearer' || scheme.type === 'apiKey') {
+		return false
 	} else {
-		return SKIP
+		return undefined
 	}
 }

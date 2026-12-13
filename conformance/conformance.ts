@@ -236,6 +236,18 @@ const impl: t.ApiImplementation = {
 			record('securityBasic')
 			return { status: 200 }
 		},
+		async securityAlternatives() {
+			record('securityAlternatives')
+			return { status: 200 }
+		},
+		async securityCombined() {
+			record('securityCombined')
+			return { status: 200 }
+		},
+		async securityOptional() {
+			record('securityOptional')
+			return { status: 200 }
+		},
 	},
 }
 

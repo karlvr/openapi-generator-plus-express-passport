@@ -14,6 +14,7 @@ import {
 	indexTypes,
 	models,
 	packageJson,
+	security,
 	tsconfig,
 	validation,
 	DocumentContext,
@@ -76,6 +77,7 @@ const createGenerator: CodegenGeneratorConstructor = (config, context) => {
 
 		await emit(models(myContext, modelsContext), path.join(outputPath, relativeSourceOutputPath, 'models.ts'), true)
 		await emit(validation(myContext, documentContext), path.join(outputPath, relativeSourceOutputPath, 'validation.ts'), true)
+		await emit(security(), path.join(outputPath, relativeSourceOutputPath, 'security.ts'), true)
 		await emit(entry(myContext, documentContext), path.join(outputPath, relativeSourceOutputPath, 'index.ts'), true)
 		await emit(indexTypes(myContext, documentContext), path.join(outputPath, relativeSourceOutputPath, 'types.ts'), true)
 	}
